@@ -40,6 +40,9 @@ class AdminPage(tk.Frame):
             b.pack(fill="x", padx=10, pady=2)
             self.nav[key] = b
 
+        FlatButton(side, "Change Password", app.show_account, style="ghost", size=11,
+                   pady=8).pack(side="bottom", fill="x", padx=10, pady=14)
+
         self.content = tk.Frame(self, bg=theme.BG)
         self.content.pack(side="left", fill="both", expand=True)
         self.open(section)
@@ -98,9 +101,25 @@ class AdminPage(tk.Frame):
                      font=theme.font(22, "bold")).pack()
             tk.Label(card, text=label, bg=theme.CARD, fg=theme.MUTED, font=theme.font(10)).pack()
 
+        # bar chart of revenue per movie (drawn by hand on a Canvas)
+        shown = rows[:8]
+        chart = tk.Canvas(self.content, bg=theme.BG, highlightthickness=0, width=740,
+                          height=max(len(shown), 1) * 24 + 4)
+        chart.pack(anchor="w", padx=30)
+        top = max((r["revenue"] for r in shown), default=0)
+        for i, r in enumerate(shown):
+            y = i * 24 + 2
+            chart.create_text(0, y + 10, text=r["title"][:28], anchor="w", fill=theme.TEXT,
+                              font=theme.font(10))
+            w = int(380 * r["revenue"] / top) if top else 0
+            chart.create_rectangle(215, y + 3, 215 + max(w, 3), y + 17, width=0,
+                                   fill=theme.PRIMARY if r["revenue"] else theme.BORDER)
+            chart.create_text(215 + max(w, 3) + 8, y + 10, text=f"₹{r['revenue']}", anchor="w",
+                              fill=theme.MUTED, font=theme.font(10))
+
         tree = self._table((("movie", "Movie", 230), ("bookings", "Bookings", 80),
                             ("tickets", "Tickets sold", 100), ("revenue", "Revenue", 100),
-                            ("share", "Share of revenue", 130), ("cancelled", "Cancelled", 80)), height=8)
+                            ("share", "Share of revenue", 130), ("cancelled", "Cancelled", 80)), height=5)
         for r in rows:
             share = f"{r['revenue'] * 100 / revenue:.0f}%" if revenue else "-"
             tree.insert("", "end", values=(r["title"], r["bookings"], r["tickets"],

@@ -45,13 +45,17 @@ class App(tk.Tk):
             w.destroy()
         if self.user:
             if self.user["role"] == "admin":
-                FlatButton(self.auth_frame, "Admin", self.show_admin, style="light", size=11,
+                FlatButton(self.auth_frame, "Admin Panel", self.show_admin, style="light", size=11,
                            pady=4).pack(side="left", padx=(0, 8))
-            tk.Label(self.auth_frame, text=f"Hi, {self.user['full_name'].split()[0]}",
-                     bg=theme.PRIMARY, fg="white", font=theme.font(12)).pack(side="left", padx=8)
+            hi = tk.Label(self.auth_frame, text=f"Hi, {self.user['full_name'].split()[0]}",
+                          bg=theme.PRIMARY, fg="white", font=theme.font(12), cursor="hand2")
+            hi.pack(side="left", padx=8)
+            hi.bind("<Button-1>", lambda e: self.show_account())      # opens My Account
             FlatButton(self.auth_frame, "Logout", self.logout, style="nav", size=12,
                        bold=False).pack(side="left")
         else:
+            FlatButton(self.auth_frame, "Admin", self.show_admin_login, style="light", size=11,
+                       pady=4).pack(side="left", padx=(0, 10))
             FlatButton(self.auth_frame, "Login", self.show_login, style="nav", size=12,
                        bold=False).pack(side="left")
             FlatButton(self.auth_frame, "Register", self.show_register, style="nav", size=12,
@@ -115,10 +119,21 @@ class App(tk.Tk):
 
     def show_admin(self, section="dashboard"):
         if not (self.user and self.user["role"] == "admin"):
-            messagebox.showerror("Admins only", "You need an admin account to open this page.")
+            self.show_admin_login()            # not signed in as admin: ask them to
             return
         from pages.admin import AdminPage
         self.show_page(AdminPage, section=section)
+
+    def show_admin_login(self):
+        from pages.auth import AdminLoginPage
+        self.show_page(AdminLoginPage)
+
+    def show_account(self):
+        if not self.user:
+            self.show_login()
+            return
+        from pages.account import AccountPage
+        self.show_page(AccountPage)
 
     def show_about(self):
         from pages.about import AboutPage

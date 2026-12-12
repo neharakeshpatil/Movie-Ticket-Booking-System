@@ -50,15 +50,6 @@ class LoginPage(_AuthPage):
         link.pack(side="left")
         link.bind("<Button-1>", lambda e: app.show_register(next_page=next_page))
 
-        # Show the first-run admin login until the default password has been changed.
-        try:
-            admin = db.get_user_by_email(db.ADMIN_EMAIL)
-            if admin and db.verify_password(db.ADMIN_PASSWORD, admin["password_hash"]):
-                tk.Label(self.card, bg=theme.CARD, fg=theme.MUTED, font=theme.font(9), justify="left",
-                         text=f"Admin? Log in with {db.ADMIN_EMAIL}\npassword {db.ADMIN_PASSWORD}\n"
-                              "to see the Admin button.").pack(pady=(14, 0))
-        except Exception:
-            pass
         self.email.focus_set()
         self.password.bind("<Return>", lambda e: self.submit())
         self.email.bind("<Return>", lambda e: self.password.focus_set())
@@ -110,3 +101,56 @@ class RegisterPage(_AuthPage):
             return
         messagebox.showinfo("Welcome!", "Your account has been created.")
         self._finish(user)
+
+
+class AdminLoginPage(tk.Frame):
+    """Separate sign-in for staff. A customer account is refused here."""
+
+    def __init__(self, parent, app):
+        super().__init__(parent, bg=theme.BG)
+        self.app = app
+        card = tk.Frame(self, bg=theme.CARD, highlightbackground=theme.BORDER, highlightthickness=1)
+        card.place(relx=0.5, rely=0.45, anchor="center")
+        band = tk.Frame(card, bg=theme.PRIMARY)
+        band.pack(fill="x")
+        tk.Label(band, text="ADMIN SIGN IN", bg=theme.PRIMARY, fg="white",
+                 font=theme.font(13, "bold"), padx=30, pady=12).pack()
+        body = tk.Frame(card, bg=theme.CARD, padx=40, pady=22)
+        body.pack()
+        tk.Label(body, text="Cinemagic staff only", bg=theme.CARD, fg=theme.MUTED,
+                 font=theme.font(10)).pack(anchor="w")
+        self.email = labeled_entry(body, "Admin email", width=34)
+        self.password = labeled_entry(body, "Password", show="*", width=34)
+        FlatButton(body, "Sign in", self.submit, size=13).pack(fill="x", pady=(22, 10))
+        back = tk.Label(body, text="< Back to customer login", bg=theme.CARD, fg=theme.PRIMARY,
+                        cursor="hand2", font=theme.font(10, "bold"))
+        back.pack()
+        back.bind("<Button-1>", lambda e: app.show_login())
+
+        # First-run help, shown only while the default password is still in use.
+        admin = db.get_user_by_email(db.ADMIN_EMAIL)
+        if admin and db.verify_password(db.ADMIN_PASSWORD, admin["password_hash"]):
+            tk.Label(body, bg=theme.CARD, fg=theme.MUTED, font=theme.font(9), justify="left",
+                     text=f"First run? Use {db.ADMIN_EMAIL}\nwith password {db.ADMIN_PASSWORD}"
+                          " (you'll be asked to change it).").pack(pady=(14, 0))
+        self.email.focus_set()
+        self.email.bind("<Return>", lambda e: self.password.focus_set())
+        self.password.bind("<Return>", lambda e: self.submit())
+
+    def submit(self):
+        try:
+            user = db.login_user(self.email.get(), self.password.get())
+            if user["role"] != "admin":
+                raise db.DBError("Invalid admin email or password.")   # same message on purpose
+        except db.DBError as err:
+            messagebox.showerror("Sign in failed", str(err))
+            self.password.delete(0, tk.END)
+            return
+        self.app.set_user(user)
+        if db.verify_password(db.ADMIN_PASSWORD, user["password_hash"]):
+            messagebox.showinfo("Change your password",
+                                "You are still using the default admin password.\n"
+                                "Please choose a new one now.")
+            self.app.show_account()
+        else:
+            self.app.show_admin()

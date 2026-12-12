@@ -584,3 +584,17 @@ def admin_set_show_active(show_id, active):
                 raise DBError(f"This show has {n} confirmed booking(s). Cancel them first "
                               "(All Bookings), then remove the show.")
         conn.execute("UPDATE shows SET active = ? WHERE id = ?", (1 if active else 0, show_id))
+
+
+def change_password(user_id, old, new, new2):
+    with connect() as conn:
+        user = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        if user is None or not verify_password(old, user["password_hash"]):
+            raise DBError("Your current password is not correct.")
+        if len(new) < 6:
+            raise DBError("The new password must be at least 6 characters.")
+        if new != new2:
+            raise DBError("The two new passwords do not match.")
+        if new == old:
+            raise DBError("The new password must be different from the current one.")
+        conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(new), user_id))
